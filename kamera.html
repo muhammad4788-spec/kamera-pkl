@@ -3,7 +3,7 @@
 <p id="m">Menyiapkan kamera dan lokasi…</p><video id="v" autoplay playsinline muted style="position:absolute;width:1px;opacity:0"></video><canvas id="c"></canvas>
 <button id="j" disabled>📸 Jepret</button><button id="k" hidden>✅ Kirim absen</button><button id="b">🔄 Ganti kamera</button></main>
 <script>
-const API='https://script.google.com/a/macros/guru.smk.belajar.id/s/AKfycbzIqxoWwy6cZ-zDoxaH0Buk1RKD1C_Qj3kNHZE7ZPlzmXMQ6YkIE55khOOZVvEyK4CYrQ/exec';
+const API='https://script.google.com/macros/s/AKfycbzIqxoWwy6cZ-zDoxaH0Buk1RKD1C_Qj3kNHZE7ZPlzmXMQ6YkIE55khOOZVvEyK4CYrQ/exec';
 const $=i=>document.getElementById(i),say=t=>$('m').textContent=t,V=$('v'),C=$('c'),X=C.getContext('2d');
 let S,cam,stream,gps,info,beda=0,beku=false,minta=false;
 try{S=JSON.parse(atob(location.hash.slice(1)));cam=S.cam;history.replaceState(null,'',location.pathname)}catch(e){say('Buka halaman ini dari aplikasi absensi.')}
@@ -16,8 +16,13 @@ const J=$('j'),tombol=(t,on)=>{J.textContent=t;J.disabled=!on};
 async function periksa(){if(minta)return;minta=true;tombol('⏳ Memeriksa lokasi…',false);
  try{info=await api('cekLokasi',gps);beda=Date.parse(info.waktu.replace(' ','T')+'+07:00')-Date.now();say('Lokasi sesuai. Silakan jepret.');tombol('📸 Jepret',true)}
  catch(e){say(e.message==='Failed to fetch'?'Tidak bisa menghubungi server. Cek link /exec di kamera.html dan akses deployment harus "Anyone".':e.message);tombol('🔁 Cek lokasi lagi',true)}minta=false}
-function lokasi(){tombol('⏳ Mencari GPS…',false);navigator.geolocation.getCurrentPosition(p=>{gps={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,sesi:S.sesi};periksa()},
- ()=>{say('GPS gagal. Nyalakan lokasi HP dan izinkan untuk halaman ini.');tombol('🔁 Cek lokasi lagi',true)},{enableHighAccuracy:true,maximumAge:0,timeout:20000})}
+function gpsTerbaik(ok,gagal,info){let best=null,done=false,id,tm;
+ const end=()=>{if(done)return;done=true;navigator.geolocation.clearWatch(id);clearTimeout(tm);best&&best.coords.accuracy<=100?ok(best):gagal(best)};
+ id=navigator.geolocation.watchPosition(p=>{if(done)return;if(!best||p.coords.accuracy<best.coords.accuracy)best=p;info(Math.round(best.coords.accuracy));if(best.coords.accuracy<=30)end()},e=>{if(e.code===1)end()},{enableHighAccuracy:true,maximumAge:0});
+ tm=setTimeout(end,30000)}
+const sebab=b=>!b?'Lokasi tidak terbaca. Nyalakan GPS dan izinkan akses lokasi.':b.coords.accuracy>1000?'HP/PC hanya memberi lokasi perkiraan ('+Math.round(b.coords.accuracy)+' m). Aktifkan "Lokasi akurat" untuk browser, dan pakai HP, bukan PC.':'Akurasi masih '+Math.round(b.coords.accuracy)+' m (maks 100 m). Pindah ke dekat jendela atau luar ruangan, lalu coba lagi.';
+function lokasi(){info=null;tombol('⏳ Mencari GPS…',false);gpsTerbaik(p=>{gps={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,sesi:S.sesi};periksa()},
+ x=>{say(sebab(x));tombol('🔁 Cek lokasi lagi',true)},n=>say('Menyempurnakan GPS… akurasi '+n+' m'))}
 if(S){if(API.indexOf('https://')!==0)say('Link /exec belum diisi di kamera.html.');else{buka();gambar();lokasi()}}
 J.onclick=()=>{if(!info)return lokasi();if(!V.videoWidth)return say('Kamera belum siap. Izinkan kamera lalu muat ulang dari aplikasi.');beku=!beku;$('k').hidden=!beku;J.textContent=beku?'↩️ Ulangi':'📸 Jepret'};
 $('b').onclick=()=>{cam=cam==='user'?'environment':'user';beku=false;$('k').hidden=true;$('j').textContent='📸 Jepret';buka()};
