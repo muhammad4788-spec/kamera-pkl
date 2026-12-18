@@ -16,10 +16,10 @@ const J=$('j'),tombol=(t,on)=>{J.textContent=t;J.disabled=!on};
 async function periksa(){if(minta)return;minta=true;tombol('⏳ Memeriksa lokasi…',false);
  try{info=await api('cekLokasi',gps);beda=Date.parse(info.waktu.replace(' ','T')+'+07:00')-Date.now();say('Lokasi sesuai. Silakan jepret.');tombol('📸 Jepret',true)}
  catch(e){say(e.message==='Failed to fetch'?'Tidak bisa menghubungi server. Cek link /exec di kamera.html dan akses deployment harus "Anyone".':e.message);tombol('🔁 Cek lokasi lagi',true)}minta=false}
-function gpsTerbaik(ok,gagal,info){let best=null,done=false,id,tm;
+function gpsTerbaik(ok,gagal,info){let best=null,done=false,id,tm;const t0=Date.now();
  const end=()=>{if(done)return;done=true;navigator.geolocation.clearWatch(id);clearTimeout(tm);best&&best.coords.accuracy<=100?ok(best):gagal(best)};
- id=navigator.geolocation.watchPosition(p=>{if(done)return;if(!best||p.coords.accuracy<best.coords.accuracy)best=p;info(Math.round(best.coords.accuracy));if(best.coords.accuracy<=30)end()},e=>{if(e.code===1)end()},{enableHighAccuracy:true,maximumAge:0});
- tm=setTimeout(end,30000)}
+ id=navigator.geolocation.watchPosition(p=>{if(done)return;if(!best||p.coords.accuracy<best.coords.accuracy)best=p;info(Math.round(best.coords.accuracy));if(best.coords.accuracy<=40||(best.coords.accuracy<=100&&Date.now()-t0>8000))end()},e=>{if(e.code===1)end()},{enableHighAccuracy:true,maximumAge:0});
+ tm=setTimeout(end,20000)}
 const sebab=b=>!b?'Lokasi tidak terbaca. Nyalakan GPS dan izinkan akses lokasi.':b.coords.accuracy>1000?'HP/PC hanya memberi lokasi perkiraan ('+Math.round(b.coords.accuracy)+' m). Aktifkan "Lokasi akurat" untuk browser, dan pakai HP, bukan PC.':'Akurasi masih '+Math.round(b.coords.accuracy)+' m (maks 100 m). Pindah ke dekat jendela atau luar ruangan, lalu coba lagi.';
 function lokasi(){info=null;tombol('⏳ Mencari GPS…',false);gpsTerbaik(p=>{gps={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,sesi:S.sesi};periksa()},
  x=>{say(sebab(x));tombol('🔁 Cek lokasi lagi',true)},n=>say('Menyempurnakan GPS… akurasi '+n+' m'))}
